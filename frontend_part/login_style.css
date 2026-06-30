@@ -1,0 +1,148 @@
+body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* 🌌 MASTER GRADIENT: Midnight Cosmic Aurora (Deep & Premium) */
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #4c1d95 100%);
+    overflow: hidden;
+    font-family: sans-serif;
+}
+
+/* 3D Floating & Morphing Objects Container */
+.background-objects {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+}
+
+/* Objects Base Class */
+.obj {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.05); 
+    backdrop-filter: blur(4px); 
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 40px rgba(255, 255, 255, 0.03);
+    will-change: left, top, opacity;
+    animation: morphAndRotate 12s infinite ease-in-out;
+}
+
+/* 🔄 RANDOM SHAPE SHIFTING AND ROTATION KEYFRAMES */
+@keyframes morphAndRotate {
+    0%, 100% { 
+        border-radius: 50%; 
+        transform: rotate(0deg);
+    }
+    33% { 
+        border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%; 
+        transform: rotate(120deg);
+    }
+    66% { 
+        border-radius: 70% 30% 52% 48% / 60% 40% 60% 40%; 
+        transform: rotate(240deg);
+    }
+}
+
+/* ================== BLURRY TRANSPARENT LOGIN FORM ================== */
+.login-container {
+    position: relative; 
+    background: rgba(255, 255, 255, 0.08);      
+    backdrop-filter: blur(20px);                
+    -webkit-backdrop-filter: blur(20px);        
+    padding: 30px 25px; /* 💡 Chota Size: Padding Kam Ki */
+    border-radius: 16px;                        
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.18); 
+    text-align: center;
+    z-index: 10; 
+    width: 240px; /* 💡 Chota Size: Fixed compact width */
+}
+
+/* CUTE & AESTHETIC FLOATING TITLE STYLING */
+.system-title {
+    position: absolute;
+    top: -24px; 
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #f1f5f9;
+    
+    /* Cosmic Aurora Background Blend */
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(56, 189, 248, 0.25));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    
+    padding: 8px 20px;
+    border-radius: 30px; 
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    
+    /* Neon Cosmic Glow Effect */
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 
+                0 0 15px rgba(168, 85, 247, 0.4);
+    animation: gentleFloat 4s ease-in-out infinite;
+}
+
+@keyframes gentleFloat {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, -4px); }
+}
+
+.login-container h2 {
+    color: white;
+    margin-top: 35px; 
+    margin-bottom: 25px;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+}
+
+input, select {
+    display: block;
+    width: 100%; /* Container ke hisab se fluid width */
+    box-sizing: border-box;
+    margin: 12px 0; /* Gaps ko thoda tight kiya */
+    padding: 10px 12px; /* Input padding compact ki */
+    border: 1px solid rgba(255, 255, 255, 0.2); 
+    border-radius: 6px;                                 
+    background-color: rgba(255, 255, 255, 0.9); 
+    font-size: 13px; /* Font size optimized */
+    color: #1e293b;
+    outline: none;
+    transition: border 0.3s ease;
+}
+
+input:focus, select:focus {
+    border: 1px solid #38bdf8;
+}
+
+button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    margin-top: 20px;
+    background-color: #2ea44f;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 15px rgba(46, 164, 79, 0.4); 
+}
+
+button:hover {
+    background-color: #248a40;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(46, 164, 79, 0.5);
+}
+
+button:active {
+    transform: translateY(0);
+}
