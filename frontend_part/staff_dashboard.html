@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - Seating Control</title>
+    <link rel="stylesheet" href="dashboard_style.css">
+</head>
+<body>
+    <div id="bgObjectsContainer"></div>
+
+    <div class="dashboard-split-wrapper">
+        
+        <div class="dashboard-container">
+            <div class="system-badge">Exam Seating Arrangement System</div>
+            
+            <h2>Control Panel ⚙️</h2>
+            <p class="subtitle">Set parameters and shuffle seating arrangement</p>
+            
+            <form id="seatingControlForm">
+                <div class="input-group">
+                    <label for="classCapacity">1. Select Total Class Capacity</label>
+                    <select id="classCapacity" required>
+                        <option value="" disabled selected>Choose Total Seats</option>
+                        <option value="30">30 Seats (Small Lab)</option>
+                        <option value="60">60 Seats (Large Lecture Hall)</option>
+                        <option value="90">90 Seats (Auditorium)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="absentStudents">2. Absent Students (Comma Separated)</label>
+                    <input type="text" id="absentStudents" placeholder="e.g. 5, 12, 19, 24" autocomplete="off">
+                    <small class="help-text">Roll numbers ko comma (,) se alag karke likhein</small>
+                </div>
+
+                <div class="input-group">
+                    <label for="class_number">3. Enter Class / Room Number</label>
+                    <input type="text" id="class_name" placeholder="e.g. 1, 2, 101" required autocomplete="off">
+                </div>
+                
+                <button type="button" id="pushDataBtn" class="shuffle-button push-btn">
+                    <span>💥</span> Push Data
+                </button>
+                <button type="button" id="shuffleBtn" class="shuffle-button">
+                    <span id="shuffleIcon">🔄</span> <span id="shuffleText">Shuffle & Generate Seating</span>
+                </button>
+            </form>
+        </div>
+
+        <div id="seatingArrangementSection" class="arrangement-box-placeholder">
+            <div id="emptyStateMessage" class="empty-placeholder-message">
+                <div class="placeholder-icon">📝</div>
+                <h3>No Seating Generated Yet</h3>
+                <p>Parameters set karein aur arrangement dekhne ke liye "Shuffle & Generate Seating" button dabayein.</p>
+            </div>
+            
+            <div id="activeGridContent" class="hidden">
+                <div class="arrangement-header">
+                    <h3>Generated Seating Plan 📝</h3>
+                    <div class="grid-stats">
+                        Total Benches: <span id="statBenches" class="stat-badge">0</span> 
+                        <span class="stat-separator">|</span> 
+                        Benches Per Column: <span id="statPerColumn" class="stat-badge">0</span>
+                    </div>
+                </div>
+                <div id="classroomGrid" class="classroom-grid"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="login_script.js"></script>
+</body>
+</html>

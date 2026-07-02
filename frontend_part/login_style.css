@@ -51,13 +51,13 @@ body {
     background: rgba(255, 255, 255, 0.08);      
     backdrop-filter: blur(20px);                
     -webkit-backdrop-filter: blur(20px);        
-    padding: 30px 25px; /* 💡 Chota Size: Padding Kam Ki */
+    padding: 30px 25px; 
     border-radius: 16px;                        
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.18); 
     text-align: center;
     z-index: 10; 
-    width: 240px; /* 💡 Chota Size: Fixed compact width */
+    width: 240px; 
 }
 
 /* CUTE & AESTHETIC FLOATING TITLE STYLING */
@@ -73,7 +73,6 @@ body {
     letter-spacing: 1.5px;
     color: #f1f5f9;
     
-    /* Cosmic Aurora Background Blend */
     background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(56, 189, 248, 0.25));
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
@@ -82,7 +81,6 @@ body {
     border-radius: 30px; 
     border: 1px solid rgba(255, 255, 255, 0.25);
     
-    /* Neon Cosmic Glow Effect */
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 
                 0 0 15px rgba(168, 85, 247, 0.4);
     animation: gentleFloat 4s ease-in-out infinite;
@@ -103,14 +101,14 @@ body {
 
 input, select {
     display: block;
-    width: 100%; /* Container ke hisab se fluid width */
+    width: 100%; 
     box-sizing: border-box;
-    margin: 12px 0; /* Gaps ko thoda tight kiya */
-    padding: 10px 12px; /* Input padding compact ki */
+    margin: 12px 0; 
+    padding: 10px 12px; 
     border: 1px solid rgba(255, 255, 255, 0.2); 
-    border-radius: 6px;                                 
+    border-radius: 6px;                                                 
     background-color: rgba(255, 255, 255, 0.9); 
-    font-size: 13px; /* Font size optimized */
+    font-size: 13px; 
     color: #1e293b;
     outline: none;
     transition: border 0.3s ease;
@@ -145,4 +143,29 @@ button:hover {
 
 button:active {
     transform: translateY(0);
+}
+
+/* Dynamic Panel Display & Toggle Control rules */
+.hidden {
+    display: none !important;
+}
+
+.toggle-link {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 14px;
+    color: #cbd5e1;
+}
+
+.toggle-link a {
+    color: #a855f7; 
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.toggle-link a:hover {
+    text-decoration: underline;
+    color: #38bdf8; 
 }

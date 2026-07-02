@@ -1,76 +1,51 @@
-from fastapi import FastAPI, HTTPException, status, Depends
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, FileResponse
-from fastapi.templating import Jinja2Templates
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from typing import Annotated
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from database import get_db, engine
-from schemas import UserLoginRequest
-from auth import hashed_password
-from models import login, Classroom_Capacity, Seating_Arrangement
+
 import models
+from database import engine, get_db
+from routers import auth
 
-app = FastAPI()
+# Create database tables
+models.Base.metadata.create_all(bind=engine)
 
+# Create FastAPI app
+app = FastAPI(
+    title="Seating Arrangement API",
+    version="1.0.0",
+)
+
+# Enable CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # Change this in production
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)   
+)
 
-
-models.Base.metadata.create_all(bind = engine)
-
+# Database dependency
 db_dependency = Annotated[Session, Depends(get_db)]
 
+# Home route
 @app.get("/")
-async def hello():
-    return {"massage": "hello"}
+async def root():
+    return {
+        "message": "Welcome to Seating Arrangement API"
+    }
 
-# ===================================================================================
-# Login user ka end point
-# ===================================================================================
+# Health check
+@app.get("/health")
+async def health():
+    return {
+        "status": "OK"
+    }
 
-@app.post("/login_request", status_code=status.HTTP_201_CREATED)
-async def create_new_profile(user: UserLoginRequest,db: db_dependency):
-    
-    existing_user = db.query(login).filter(login.email == user.email).first()
-    
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists."
-        )
-    new_user = login(
-        email = user.email,
-        hashed_password = hashed_password(user.password),
-        role =  user.role,
-        field = user.field
-        )
-    
-    try:
-        db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
-        
-        return{
-        "message": "User register successfully"
-        }
-    
-    except Exception as e:
-        print(e)
-        db.rollback()
-    
-    raise HTTPException(
-        status_code= status.HTTP_400_BAD_REQUEST,
-        detail="User already exists"
-    )
-    
-@app.get("/class_capacity")
-async def class_room_capacity(db:db_dependency):
-    return db.query(Classroom_Capacity).all()
+# Include authentication routes
+app.include_router(auth.router)
 
-# @app.post("/") 
+# Future routes can be added here
+# from routers.seating import router as seating_router
+# app.include_router(seating_router)

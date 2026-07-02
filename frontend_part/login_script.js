@@ -1,12 +1,12 @@
 // ===================================================================================
-// 🛠️ 3D DYNAMIC BOUNCING, COLLISION, & FADING ENGINE WITH MOUSE FOLLOWER
+// 🛠️ 3D DYNAMIC BOUNCING ENGINE WITH MOUSE FOLLOWER
 // ===================================================================================
 const bgContainer = document.getElementById('bgObjectsContainer');
 const totalObjects = 20; 
 const activeObjects = [];
 
-let mouseX = window.innerWidth / 2;
-let mouseY = window.innerHeight / 2;
+let mouseX = window.innerWidth > 0 ? window.innerWidth / 2 : 500;
+let mouseY = window.innerHeight > 0 ? window.innerHeight / 2 : 400;
 
 window.addEventListener('mousemove', (e) => {
     mouseX = e.clientX;
@@ -16,7 +16,7 @@ window.addEventListener('mousemove', (e) => {
 for (let i = 0; i < totalObjects; i++) {
     const element = document.createElement('div');
     element.className = 'obj';
-    bgContainer.appendChild(element);
+    if (bgContainer) bgContainer.appendChild(element);
 
     const isFollower = (i === 0);
     const size = isFollower ? 40 : Math.random() * 100 + 60; 
@@ -31,7 +31,6 @@ for (let i = 0; i < totalObjects; i++) {
         vx: isFollower ? 0 : (Math.random() - 0.5) * 2.5,
         vy: isFollower ? 0 : (Math.random() - 0.5) * 2.5,
         isFollower: isFollower, 
-        
         fadeState: 'visible', 
         timer: isFollower ? 999999 : Math.random() * 400 + 300, 
         currentOpacity: 1
@@ -164,60 +163,387 @@ function executePhysicsEngine() {
     requestAnimationFrame(executePhysicsEngine);
 }
 
-executePhysicsEngine();
+if (bgContainer) {
+    executePhysicsEngine();
+}
 
 
 // ===================================================================================
-// 🔐 LOGIN FORM SUBMIT CODE (FIXED CRASH)
+// 🔐 LOGIN FORM SUBMIT CODE (WITH AUTH TOKEN LOCAL STORAGE)
 // ===================================================================================
-document.getElementById('loginForm').addEventListener('submit', function(e) {
-    e.preventDefault();
+const loginFormElement = document.getElementById('loginForm');
+if (loginFormElement) {
+    loginFormElement.addEventListener('submit', function(e) {
+        e.preventDefault();
 
-    const usernameElement = document.getElementById('username');
-    const passwordElement = document.getElementById('password');
-    const fieldElement = document.getElementById('field');
-    const roleElement = document.getElementById('role');
+        const usernameElement = document.getElementById('username');
+        const passwordElement = document.getElementById('password');
+        const fieldElement = document.getElementById('field');
+        const roleElement = document.getElementById('role');
 
-    if (!usernameElement || !passwordElement || !fieldElement || !roleElement) {
-        console.error("Koi HTML element missing hai! Check karein.");
-        alert("Frontend configuration error. Check console.");
-        return;
+        if (!usernameElement || !passwordElement || !fieldElement || !roleElement) {
+            return;
+        }
+
+        const username = usernameElement.value.trim();
+        const password = passwordElement.value;
+        const role = roleElement.value; 
+        
+        let finalField = "diploma"; 
+        try {
+            const selectedText = fieldElement.options[fieldElement.selectedIndex].text.toLowerCase();
+            if (selectedText.includes("b.tech") || selectedText.includes("btech")) {
+                finalField = "b.tech";
+            } else if (selectedText.includes("diploma")) {
+                finalField = "diploma";
+            } else {
+                finalField = fieldElement.value.trim().toLowerCase();
+            }
+        } catch(err) {
+            finalField = fieldElement.value.trim().toLowerCase();
+        }
+
+        if (finalField === "user" || finalField === "") {
+            finalField = "b.tech"; 
+        }
+
+        const payload = {
+            email: username, 
+            password: password,
+            field: finalField,
+            role: role 
+        };
+
+        fetch('http://127.0.0.1:8000/auth/login', {  
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => {
+                    throw new Error(err.detail ? JSON.stringify(err.detail) : "Validation Error");
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.access_token) {
+                localStorage.setItem('token', data.access_token);
+            } else if (data.token) {
+                localStorage.setItem('token', data.token);
+            }
+
+            const hostOrigin = window.location.origin; 
+            if (role === "admin" || role === "staff") {
+                window.location.href = `${hostOrigin}/frontend_part/staff_dashboard.html`;
+            } else {
+                window.location.href = `${hostOrigin}/frontend_part/student_dashboard.html`;
+            }
+        })
+        .catch(error => {
+            alert("Error: " + error.message);
+        });
+    });
+}
+
+
+// ===================================================================================
+// 🔄 PAGE-1 CONTROL INTERACTION & SHUFFLE STATE ENGINE (UPDATED CONTROLS)
+// ===================================================================================
+const shuffleButton = document.getElementById('shuffleBtn');
+const pushDataButton = document.getElementById('pushDataBtn');
+const capacityElement = document.getElementById('classCapacity');
+const absentInputElement = document.getElementById('absentStudents');
+const shuffleText = document.getElementById('shuffleText');
+const shuffleIcon = document.getElementById('shuffleIcon');
+
+// ⭐ SMART AUTO-DETECTION: Finds your dynamic input node even if the ID is slightly mismatched
+function getDynamicClassroomInput() {
+    return document.getElementById('classNumber') || 
+           document.getElementById('className') || 
+           document.getElementById('class_number') || 
+           document.getElementById('class_name') ||
+           document.querySelector('input[placeholder*="class" i]') || 
+           document.querySelector('input[id*="class" i]');
+}
+
+if (shuffleButton) {
+    shuffleButton.disabled = true;
+}
+
+function resetFormButtons() {
+    if (pushDataButton) {
+        pushDataButton.disabled = false;
+        pushDataButton.innerHTML = `<span>💥</span> Push Data`;
+    }
+    if (shuffleButton) {
+        shuffleButton.disabled = true; 
+        if (shuffleText) shuffleText.innerText = "Shuffle & Generate Seating";
+        if (shuffleIcon) shuffleIcon.innerText = "🔄";
+    }
+}
+
+if (capacityElement) {
+    capacityElement.addEventListener('change', resetFormButtons);
+}
+if (absentInputElement) {
+    absentInputElement.addEventListener('input', resetFormButtons);
+}
+
+// Attach listener to dynamic node once found
+const liveInputNode = getDynamicClassroomInput();
+if (liveInputNode) {
+    liveInputNode.addEventListener('input', resetFormButtons);
+}
+
+if (shuffleButton) {
+    shuffleButton.addEventListener('click', function() {
+        if (!capacityElement || !capacityElement.value) {
+            alert("Please select Class Capacity first!");
+            return;
+        }
+
+        const classInput = getDynamicClassroomInput();
+        if (!classInput || !classInput.value.trim()) {
+            alert("Please enter a Class Name/Number first!");
+            return;
+        }
+
+        const totalCapacity = parseInt(capacityElement.value);
+        const rawAbsentText = absentInputElement ? absentInputElement.value.trim() : "";
+        const targetClassNumber = classInput.value.trim(); 
+        
+        let absentRollNumbers = [];
+        if (rawAbsentText !== "") {
+            absentRollNumbers = rawAbsentText.split(',')
+                .map(num => parseInt(num.trim()))
+                .filter(num => !isNaN(num) && num > 0 && num <= totalCapacity);
+        }
+
+        const shufflePayload = {
+            class_capacity: totalCapacity,
+            absent_students: absentRollNumbers,
+            class_number: targetClassNumber 
+        };
+
+        shuffleButton.disabled = true;
+        if (shuffleText) shuffleText.innerText = "Seating Generated ✅";
+        if (shuffleIcon) shuffleIcon.innerText = "🎉";
+
+        const authToken = localStorage.getItem('token');
+
+        fetch('http://127.0.0.1:8000/auth/generate_student_array', {  
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': authToken ? `Bearer ${authToken}` : ''
+            },
+            body: JSON.stringify(shufflePayload)
+        })
+        .then(response => {
+            if (!response.ok) {
+                shuffleButton.disabled = false;
+                if (shuffleText) shuffleText.innerText = "Shuffle & Generate Seating";
+                if (shuffleIcon) shuffleIcon.innerText = "🔄";
+                throw new Error("Failed to generate student layout array.");
+            }
+            return response.json();
+        })
+        .then(data => {
+            renderClassroomGrid(totalCapacity, data.present_students_array);
+        })
+        .catch(error => {
+            alert("Error handling seating config: " + error.message);
+        });
+    });
+}
+
+
+// ===================================================================================
+// 📐 AUTOMATIC BENCH & CLASSROOM GRID GENERATION ENGINE
+// ===================================================================================
+function renderClassroomGrid(capacity, shuffledStudents) {
+    const emptyStateMessage = document.getElementById('emptyStateMessage');
+    const activeGridContent = document.getElementById('activeGridContent');
+    const gridContainer = document.getElementById('classroomGrid');
+    const sectionBox = document.getElementById('seatingArrangementSection');
+    
+    if (!gridContainer || !activeGridContent || !emptyStateMessage) return;
+
+    const totalBenches = Math.ceil(capacity / 2); 
+    const benchesPerColumn = Math.ceil(totalBenches / 3); 
+
+    document.getElementById('statBenches').innerText = totalBenches;
+    document.getElementById('statPerColumn').innerText = benchesPerColumn;
+
+    emptyStateMessage.classList.add('hidden');
+    activeGridContent.classList.remove('hidden');
+    
+    if(sectionBox) {
+        sectionBox.style.border = "1px solid rgba(255, 255, 255, 0.15)";
+        sectionBox.style.background = "var(--card-bg)";
     }
 
-    const username = usernameElement.value;
-    const password = passwordElement.value;
-    const field = fieldElement.value;
-    const role = roleElement.value;
+    gridContainer.innerHTML = '';
+    let studentIndex = 0;
 
-    const payload = {
-        email: username, 
-        password: password,
-        field: field,
-        role: role
-    };
+    for (let col = 0; col < 3; col++) {
+        const columnDiv = document.createElement('div');
+        columnDiv.className = 'classroom-column';
 
-    console.log("Sending Payload to Backend:", payload);
+        for (let b = 0; b < benchesPerColumn; b++) {
+            const benchDiv = document.createElement('div');
+            benchDiv.className = 'bench';
 
-    fetch('http://127.0.0.1:8000/login_request', {  
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    })
-    .then(response => {
-        if (!response.ok) {
-            return response.json().then(err => {
-                console.log("Validation Error Details:", err);
-                throw new Error(err.detail ? JSON.stringify(err.detail) : "Validation Error");
-            });
+            for (let seat = 0; seat < 2; seat++) {
+                const seatDiv = document.createElement('div');
+                seatDiv.className = 'seat';
+
+                if (studentIndex < shuffledStudents.length) {
+                    seatDiv.innerText = `Roll No: ${shuffledStudents[studentIndex]}`;
+                    studentIndex++;
+                } else {
+                    seatDiv.innerText = "Empty";
+                    seatDiv.style.opacity = "0.4"; 
+                }
+                benchDiv.appendChild(seatDiv);
+            }
+            columnDiv.appendChild(benchDiv);
         }
-        return response.json();
-    })
-    .then(data => {
-        console.log('Success:', data);
-        alert("Login/Registration Successful!");
-    })
-    .catch(error => {
-        console.error('Fetch Error:', error);
-        alert("Error: " + error.message);
+        gridContainer.appendChild(columnDiv);
+    }
+}
+
+
+// ===================================================================================
+// 🔄 INTERACTION ENGINE: VIEW CONTAINERS TOGGLING
+// ===================================================================================
+const signInContainer = document.getElementById('signInContainer');
+const signUpContainer = document.getElementById('signUpContainer');
+const showSignUp = document.getElementById('showSignUp');
+const showSignIn = document.getElementById('showSignIn');
+
+if (showSignUp && signInContainer && signUpContainer) {
+    showSignUp.addEventListener('click', () => {
+        signInContainer.classList.add('hidden');
+        signUpContainer.classList.remove('hidden');
     });
+}
+
+if (showSignIn && signInContainer && signUpContainer) {
+    showSignIn.addEventListener('click', () => {
+        signUpContainer.classList.add('hidden');
+        signInContainer.classList.remove('hidden');
+    });
+}
+
+
+// ===================================================================================
+// 💥 PAGE-1 PUSH DATA TO DATABASE (FIXED VALIDATION FOR CLASS_NUMBER)
+// ===================================================================================
+if (pushDataButton) {
+    pushDataButton.addEventListener('click', function() {
+        if (!capacityElement || !capacityElement.value) {
+            alert("Please select Class Capacity first!");
+            return;
+        }
+
+        const classInput = getDynamicClassroomInput();
+        if (!classInput || !classInput.value.trim()) {
+            alert("Please enter a Class Name/Number first!");
+            return;
+        }
+
+        const totalCapacity = parseInt(capacityElement.value);
+        const rawAbsentText = absentInputElement ? absentInputElement.value.trim() : "";
+        const targetClassNumber = classInput.value.trim(); 
+
+        let absentRollNumbers = [];
+        if (rawAbsentText !== "") {
+            absentRollNumbers = rawAbsentText.split(',')
+                .map(num => parseInt(num.trim()))
+                .filter(num => !isNaN(num) && num > 0 && num <= totalCapacity);
+        }
+
+        const capacityPayload = {
+            class_capacity: totalCapacity,
+            absent_students: absentRollNumbers,
+            class_number: targetClassNumber  
+        };
+
+        const authToken = localStorage.getItem('token');
+        if (!authToken) {
+            alert("Session expired or Not Authenticated! Kripya dobara login karein.");
+            return;
+        }
+
+        pushDataButton.disabled = true;
+        pushDataButton.innerHTML = `<span>⏳</span> Pushing...`;
+
+        fetch('http://127.0.0.1:8000/auth/Get_capacity', {  
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${authToken}` 
+            },
+            body: JSON.stringify(capacityPayload)
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => {
+                    throw new Error(err.detail ? JSON.stringify(err.detail) : "Validation Error");
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            localStorage.setItem('active_class_name', targetClassNumber);
+
+            alert("Data entered into database successfully! 🎉");
+            pushDataButton.innerHTML = `<span>✅</span> Data Pushed ✅`;
+            if (shuffleButton) {
+                shuffleButton.disabled = false;
+            }
+        })
+        .catch(error => {
+            resetFormButtons();
+            alert("Error saving capacity data: " + error.message);
+        });
+    });
+}
+
+
+// ===================================================================================
+// 🎓 STUDENT LIVE LAYOUT MONITOR ENGINE (FETCH LAYOUT FOR STUDENT DASHBOARD)
+// ===================================================================================
+document.addEventListener("DOMContentLoaded", () => {
+    const isStudentDashboard = document.querySelector(".layout-view-only");
+    
+    if (isStudentDashboard) {
+        const authToken = localStorage.getItem('token');
+        const activeClassName = localStorage.getItem('active_class_name') || "1";
+        
+        fetch('http://127.0.0.1:8000/auth/generate_student_array', { 
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': authToken ? `Bearer ${authToken}` : ''
+            },
+            body: JSON.stringify({ class_capacity: 60, absent_students: [], class_number: activeClassName }) 
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Database dynamic sync layout missing.");
+            return response.json();
+        })
+        .then(data => {
+            const totalFetchedCapacity = data.class_capacity || 60;
+            renderClassroomGrid(totalFetchedCapacity, data.present_students_array);
+        })
+        .catch(error => {
+            console.error("Live configuration sync error: " + error.message);
+            const fallbackLayout = Array.from({length: 45}, (_, index) => index + 1);
+            renderClassroomGrid(60, fallbackLayout);
+        });
+    }
 });

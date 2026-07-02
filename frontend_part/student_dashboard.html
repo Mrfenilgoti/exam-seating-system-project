@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Seating Arrangement</title>
+    <link rel="stylesheet" href="dashboard_style.css">
+</head>
+<body>
+    <div id="bgObjectsContainer"></div>
+
+    <div class="dashboard-split-wrapper layout-view-only">
+        
+        <div class="dashboard-container">
+            <div class="system-badge">Live Student View</div>
+            <h2>Find Your Seats 🔍</h2>
+            <p class="subtitle">Apna Class Number select karein aur live seating plan dekhein</p>
+            
+            <form id="studentSelectionForm">
+                <div class="input-group">
+                    <label for="studentClassNumber">Select Class / Room Number</label>
+                    <select id="studentClassNumber" required>
+                        <option value="" disabled selected>Choose Your Class</option>
+                        <option value="1">Class 1 (Room 101)</option>
+                        <option value="2">Class 2 (Room 102)</option>
+                        <option value="3">Class 3 (Room 103)</option>
+                    </select>
+                </div>
+                
+                <button type="button" id="viewSeatingBtn" class="shuffle-button push-btn">
+                    <span id="viewIcon">👀</span> <span id="viewText">View Seating Plan</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="login_script.js"></script>
+</body>
+</html>

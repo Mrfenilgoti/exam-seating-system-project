@@ -1,0 +1,27 @@
+# Python compiler cache (FastAPI backend ke liye)
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual Environment (Agar aapne backend ke liye venv banaya hai)
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables (Sensitive data/passwords)
+.env
+.env.local
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# Editor configurations (Optional)
+.vscode/
+.idea/ 
+
+migrations/
+
+alembic.ini
