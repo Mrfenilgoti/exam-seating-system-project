@@ -44,3 +44,9 @@ class get_class_capacity_info(Base):
     class_number = Column(String, nullable=False) # 👈 Naya Column: Class link karne ke liye
     class_capacity = Column(Integer, nullable=False)
     absent_students = Column(String, nullable=True)  # Roll numbers list normally string/text format mein store hoti hai
+    
+class shuffled_number_of_list(Base):
+    __tablename__ = "shuffled_number_of_list"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    Shuffled_array = Column(Integer, nullable=False)

@@ -11,29 +11,118 @@
 
     <div class="dashboard-split-wrapper layout-view-only">
         
-        <div class="dashboard-container">
-            <div class="system-badge">Live Student View</div>
-            <h2>Find Your Seats 🔍</h2>
-            <p class="subtitle">Apna Class Number select karein aur live seating plan dekhein</p>
+        <div id="seatingArrangementSection" class="arrangement-box-placeholder full-width-dashboard">
             
-            <form id="studentSelectionForm">
-                <div class="input-group">
-                    <label for="studentClassNumber">Select Class / Room Number</label>
-                    <select id="studentClassNumber" required>
-                        <option value="" disabled selected>Choose Your Class</option>
-                        <option value="1">Class 1 (Room 101)</option>
-                        <option value="2">Class 2 (Room 102)</option>
-                        <option value="3">Class 3 (Room 103)</option>
-                    </select>
+            <div id="emptyStateMessage" class="empty-placeholder-message">
+                <div class="placeholder-icon">📝</div>
+                <h3>No Seating Generated Yet</h3>
+                <p>Staff ke arrangement update karte hi live seating plan yahan dikh jayega.</p>
+            </div>
+            
+            <div id="activeGridContent" class="hidden">
+                <div class="arrangement-header">
+                    <div>
+                        <h3 style="margin-bottom: 5px;">Generated Seating Plan 📝</h3>
+                        <p style="margin: 0; font-size: 14px; color: var(--text-muted)">
+                            Class / Room Number: <span id="currentRoom" style="color: var(--accent-cyan); font-weight: bold;">--</span>
+                        </p>
+                    </div>
+                    <div class="grid-stats">
+                        Total Benches: <span id="statBenches" class="stat-badge">0</span> 
+                        <span class="stat-separator">|</span> 
+                        Benches Per Column: <span id="statPerColumn" class="stat-badge">0</span>
+                    </div>
                 </div>
                 
-                <button type="button" id="viewSeatingBtn" class="shuffle-button push-btn">
-                    <span id="viewIcon">👀</span> <span id="viewText">View Seating Plan</span>
-                </button>
-            </form>
+                <div id="classroomGrid" class="classroom-grid"></div>
+            </div>
         </div>
+
     </div>
 
     <script src="login_script.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Local Storage se token access kiya
+            const token = localStorage.getItem("access_token");
+
+            if (!token) {
+                // Agar token nahi hai toh fallback setup handle karein
+                console.error("No authorization token discovered. Please login first.");
+                return;
+            }
+
+            // Backend API calling block configuration
+            fetch('http://127.0.0.1:8000/auth/get_latest_seating', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Failed to parse database records.");
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data && data.status === "success" && data.present_students_array.length > 0) {
+                    const studentsArray = data.present_students_array;
+                    
+                    // 1. UI Switch Handlers toggled
+                    document.getElementById("emptyStateMessage").classList.add("hidden");
+                    document.getElementById("activeGridContent").classList.remove("hidden");
+
+                    // 2. Grid Structural Metrics Setup
+                    const totalStudents = studentsArray.length;
+                    const benchesPerColumn = 5; // Fixed row layout matching your grid mockup screenshot
+                    const totalBenches = Math.ceil(totalStudents / 2); // 1 bench holds 2 students
+
+                    // Updating badges content info text values
+                    document.getElementById("statBenches").innerText = totalBenches;
+                    document.getElementById("statPerColumn").innerText = benchesPerColumn;
+                    document.getElementById("currentRoom").innerText = localStorage.getItem("user_class_number") || "Main Hall";
+
+                    const gridContainer = document.getElementById("classroomGrid");
+                    gridContainer.innerHTML = ""; // Clear fallback items if any
+
+                    // CSS Injection: Setup dynamic CSS columns layout structure according to data requirements
+                    const neededColumns = Math.ceil(totalBenches / benchesPerColumn);
+                    gridContainer.style.display = "grid";
+                    gridContainer.style.gridTemplateColumns = `repeat(${neededColumns}, 1fr)`;
+                    gridContainer.style.gap = "20px";
+
+                    // 3. Dynamic Rendering Sequence: Loop to generate structural elements matching visualization
+                    let studentIndex = 0;
+                    for (let i = 0; i < totalBenches; i++) {
+                        // Create bench item outer frame block layout element node
+                        const benchDiv = document.createElement("div");
+                        benchDiv.className = "bench-item-card"; // Make sure to style this in your dashboard_style.css
+                        
+                        // Extracting students context metrics for left and right seating sequence rules
+                        const studentLeft = studentsArray[studentIndex] ? `Roll No: ${studentsArray[studentIndex]}` : "Empty";
+                        studentIndex++;
+                        const studentRight = studentsArray[studentIndex] ? `Roll No: ${studentsArray[studentIndex]}` : "Empty";
+                        studentIndex++;
+
+                        // Build internal DOM architecture template blocks layout natively matching design
+                        benchDiv.innerHTML = `
+                            <div class="student-seat-block">${studentLeft}</div>
+                            <div class="student-seat-block">${studentRight}</div>
+                        `;
+                        
+                        gridContainer.appendChild(benchDiv);
+                    }
+                }
+            })
+            .catch(err => {
+                console.log("No dynamic active system seating setup state trace found: ", err);
+                document.getElementById("emptyStateMessage").classList.remove("hidden");
+                document.getElementById("activeGridContent").classList.add("hidden");
+            });
+        });
+    </script>
 </body>
 </html>

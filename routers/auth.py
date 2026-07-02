@@ -1,18 +1,17 @@
 import random
+import json
 from datetime import datetime, timedelta, timezone
-from typing import Annotated 
+from typing import Annotated, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from models import get_class_capacity_info
-from database import SessionLocal
-from schemas import get_capacity_info, ClassCapacityResponse
 
-from database import get_db
-from models import login
-from schemas import CreateUserRequest, LoginRequest, Token
+# Local Project Imports (as per your structure)
+from models import get_class_capacity_info, shuffled_number_of_list, login
+from database import SessionLocal, get_db
+from schemas import get_capacity_info, ClassCapacityResponse, CreateUserRequest, LoginRequest, Token
 
 router = APIRouter(
     prefix="/auth",
@@ -68,6 +67,40 @@ def decode_token(token: str):
         )
     except JWTError:
         return None
+
+
+# ==========================
+# Current User Dependency
+# ==========================
+def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    payload = decode_token(token)
+
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token",
+        )
+
+    email = payload.get("sub")
+
+    user = (
+        db.query(login)
+        .filter(login.email == email)
+        .first()
+    )
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User not found",
+        )
+
+    return user
+
+db_dependency = Annotated[Session, Depends(get_db)]
 
 
 # ==========================
@@ -178,70 +211,23 @@ def login_user(
     )
 
 
-# ==========================
-# Current User
-# ==========================
-def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-):
-    payload = decode_token(token)
-
-    if payload is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token",
-        )
-
-    email = payload.get("sub")
-
-    user = (
-        db.query(login)
-        .filter(login.email == email)
-        .first()
-    )
-
-    if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="User not found",
-        )
-
-    return user
-
-# ==========================
-# Database Connection Dependency
-# ==========================
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-db_dependency = Annotated[Session, Depends(get_db)]
-
-
 # ===================================================================================
-# 💥 UPDATED ENDPOINT: PUSH DATA TO DATABASE (FIXED FOR LIST TO STRING DEPLOYMENT)
+# 💥 CAPACITY SHARING ENDPOINT
 # ===================================================================================
 @router.post("/Get_capacity", response_model=None)
-def get_capacity(request: get_capacity_info, db: Session = Depends(get_db),current_user: login = Depends(get_current_user)):
+def get_capacity(request: get_capacity_info, db: Session = Depends(get_db), current_user: login = Depends(get_current_user)):
     if current_user.role.lower() not in ["staff", "admin"]:
         raise HTTPException(
             status_code=403,
             detail="Only staff can access this endpoint."
         )
     
-    # 1. Frontend se aane wale [5, 12, 19] (List) ko "5,12,19" (String) banaya
-    # Kyunki aapke models.py me absent_students ka type Column(String) hai.
     absent_str = ",".join(map(str, request.absent_students)) if request.absent_students else ""
     
-    # 2. Aapke models.py aur schemas.py dono ke exact variables yahan map kar diye hain
     user = get_class_capacity_info(
         class_number=request.class_number,
-        class_capacity=request.class_capacity,  # Matches models.py and schemas.py
-        absent_students=absent_str,# Matches models.py as String
+        class_capacity=request.class_capacity,  
+        absent_students=absent_str, 
     )
     
     try:
@@ -257,12 +243,17 @@ def get_capacity(request: get_capacity_info, db: Session = Depends(get_db),curre
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Database transaction failure context error: {str(e)}"
         )
-        
+
+
 # ===================================================================================
-# 🔄 NEW ENDPOINT: GENERATE PRESENT STUDENTS ARRAY USING FOR LOOP
+# 🔄 FIXED ENDPOINT: GENERATE PRESENT STUDENTS ARRAY (STORES WHOLE ARRAY IN ONE ROW)
 # ===================================================================================
 @router.post("/generate_student_array", response_model=None)
-def generate_student_array(request: get_capacity_info,current_user: login = Depends(get_current_user)):
+def generate_student_array(
+    request: get_capacity_info,
+    db: Session = Depends(get_db),  
+    current_user: login = Depends(get_current_user)
+):
     if current_user.role.lower() not in ["staff", "admin"]:
         raise HTTPException(
             status_code=403,
@@ -282,40 +273,57 @@ def generate_student_array(request: get_capacity_info,current_user: login = Depe
             present_students.append(roll_no)
             
     # 2. 🎲 Core Logic: Present students ki list ko randomly shuffle kiya
-    # random.shuffle() original list ke andar hi order ko badal deta hai (In-place shuffle)
     random.shuffle(present_students)
+    
+    # 3. 💾 Single Row Engine: Poore array ko string (`varchar`) banakar single cell me store karenge
+    try:
+        # Array string mein convert ho gaya: "[27, 16, 26, 15...]"
+        string_representation = json.dumps(present_students)
+        
+        # Ek unique row banegi, koi loop nahi chalega database ke liye
+        db_shuffled_entry = shuffled_number_of_list(
+            Shuffled_array=string_representation  
+        )
+        db.add(db_shuffled_entry)
+        db.commit()  
+
+    except Exception as e:
+        db.rollback()
+        print(f"[CRITICAL ERROR] Failed to write shuffled array string to DB: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Database transaction broken: {str(e)}"
+        )
             
-    # 3. Final shuffled data frontend ko return kar diya
+    # Frontend layout rendering handler block response
     return {
         "status": "success",
         "total_present": len(present_students),
-        "present_students_array": present_students  # Ab ye poori tarah jumbled/shuffled milegi
+        "present_students_array": present_students  
     }
-    
+
 
 # ===================================================================================
-# 📊 DIRECT ENDPOINT: PEAK ONLY CLASS CAPACITY WITHOUT SCHEMA
+# 📥 FIXED OPEN ENDPOINT: FETCH LATEST SEATING ARRANGEMENT FOR STUDENTS
 # ===================================================================================
-@router.get("/class-capacity-direct/{class_number}")
-def get_only_class_capacity_direct(class_number: str, db: Session = Depends(get_db)):
-    
-    # 1. Database se sirf do selected columns ka data uthaya
-    result = db.query(
-        get_class_capacity_info.class_number,
-        get_class_capacity_info.class_capacity
-    ).filter(
-        get_class_capacity_info.class_number == class_number
-    ).first()
-    
-    # 2. Agar database me record nahi mila
-    if not result:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Class {class_number} ka koi record database me nahi mila."
-        )
+@router.get("/get_latest_seating", response_model=None)
+def get_latest_seating(db: Session = Depends(get_db), current_user: login = Depends(get_current_user)):
+    try:
+        # Tables se sabse aakhiri dynamic row uthayega jisme array string saved hai
+        latest_shuffled_record = db.query(shuffled_number_of_list).order_by(shuffled_number_of_list.id.desc()).first()
         
-    # 3. Direct response bhej diya bina kisi schema validation ke
-    return {
-        "class_number": result.class_number,
-        "class_capacity": result.class_capacity
-    }
+        if not latest_shuffled_record or not latest_shuffled_record.Shuffled_array:
+            raise HTTPException(status_code=404, detail="No student seating allocation layout array data found.")
+        
+        # Database ki string "[27, 16, 26...]" ko json.loads() se valid Python/JS list array mein badla
+        parsed_students_array = json.loads(latest_shuffled_record.Shuffled_array)
+        
+        return {
+            "status": "success",
+            "present_students_array": parsed_students_array
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to query backend system logs: {str(e)}"
+        )

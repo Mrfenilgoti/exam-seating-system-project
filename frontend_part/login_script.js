@@ -258,7 +258,6 @@ const absentInputElement = document.getElementById('absentStudents');
 const shuffleText = document.getElementById('shuffleText');
 const shuffleIcon = document.getElementById('shuffleIcon');
 
-// ⭐ SMART AUTO-DETECTION: Finds your dynamic input node even if the ID is slightly mismatched
 function getDynamicClassroomInput() {
     return document.getElementById('classNumber') || 
            document.getElementById('className') || 
@@ -291,7 +290,6 @@ if (absentInputElement) {
     absentInputElement.addEventListener('input', resetFormButtons);
 }
 
-// Attach listener to dynamic node once found
 const liveInputNode = getDynamicClassroomInput();
 if (liveInputNode) {
     liveInputNode.addEventListener('input', resetFormButtons);
@@ -361,7 +359,7 @@ if (shuffleButton) {
 
 
 // ===================================================================================
-// 📐 AUTOMATIC BENCH & CLASSROOM GRID GENERATION ENGINE
+// ⚖️ AUTOMATIC BENCH & CLASSROOM GRID GENERATION ENGINE
 // ===================================================================================
 function renderClassroomGrid(capacity, shuffledStudents) {
     const emptyStateMessage = document.getElementById('emptyStateMessage');
@@ -374,8 +372,10 @@ function renderClassroomGrid(capacity, shuffledStudents) {
     const totalBenches = Math.ceil(capacity / 2); 
     const benchesPerColumn = Math.ceil(totalBenches / 3); 
 
-    document.getElementById('statBenches').innerText = totalBenches;
-    document.getElementById('statPerColumn').innerText = benchesPerColumn;
+    const statBenchesElem = document.getElementById('statBenches');
+    const statPerColElem = document.getElementById('statPerColumn');
+    if (statBenchesElem) statBenchesElem.innerText = totalBenches;
+    if (statPerColElem) statPerColElem.innerText = benchesPerColumn;
 
     emptyStateMessage.classList.add('hidden');
     activeGridContent.classList.remove('hidden');
@@ -499,6 +499,7 @@ if (pushDataButton) {
         })
         .then(data => {
             localStorage.setItem('active_class_name', targetClassNumber);
+            localStorage.setItem('active_class_capacity', totalCapacity); 
 
             alert("Data entered into database successfully! 🎉");
             pushDataButton.innerHTML = `<span>✅</span> Data Pushed ✅`;
@@ -515,35 +516,62 @@ if (pushDataButton) {
 
 
 // ===================================================================================
-// 🎓 STUDENT LIVE LAYOUT MONITOR ENGINE (FETCH LAYOUT FOR STUDENT DASHBOARD)
+// 🚀 STUDENT DASHBOARD AUTOMATIC LIVE SEATING PLAN REFRESH (UPDATED GET ROUTE)
 // ===================================================================================
-document.addEventListener("DOMContentLoaded", () => {
+function checkLiveSeating() {
     const isStudentDashboard = document.querySelector(".layout-view-only");
     
     if (isStudentDashboard) {
         const authToken = localStorage.getItem('token');
         const activeClassName = localStorage.getItem('active_class_name') || "1";
+        const baseCapacity = parseInt(localStorage.getItem('active_class_capacity')) || 60;
         
-        fetch('http://127.0.0.1:8000/auth/generate_student_array', { 
-            method: 'POST',
+        const currentRoomDisplay = document.getElementById('currentRoom');
+        if (currentRoomDisplay) {
+            currentRoomDisplay.innerText = activeClassName;
+        }
+
+        // Token block validation check
+        if (!authToken) {
+            console.log("[Auth] Student token missing. Live update paused.");
+            return;
+        }
+
+        // Hit the standalone GET endpoint designed for role-free layout reading
+        fetch('http://127.0.0.1:8000/auth/get_latest_seating', {  
+            method: 'GET',
             headers: { 
                 'Content-Type': 'application/json',
-                'Authorization': authToken ? `Bearer ${authToken}` : ''
-            },
-            body: JSON.stringify({ class_capacity: 60, absent_students: [], class_number: activeClassName }) 
+                'Authorization': `Bearer ${authToken}`
+            }
         })
         .then(response => {
-            if (!response.ok) throw new Error("Database dynamic sync layout missing.");
+            if (!response.ok) {
+                throw new Error("Student layout mismatch or role authorization block.");
+            }
             return response.json();
         })
         .then(data => {
-            const totalFetchedCapacity = data.class_capacity || 60;
-            renderClassroomGrid(totalFetchedCapacity, data.present_students_array);
+            if (data && data.present_students_array) {
+                // Renders the updated shuffled array context data directly on student view grid box
+                renderClassroomGrid(baseCapacity, data.present_students_array);
+            }
         })
         .catch(error => {
-            console.error("Live configuration sync error: " + error.message);
-            const fallbackLayout = Array.from({length: 45}, (_, index) => index + 1);
-            renderClassroomGrid(60, fallbackLayout);
+            console.error("Live sync failed safely: ", error.message);
+            
+            // Safe silent fallback: UI code will handle grid dynamically even if DB tables are empty
+            let presentStudentsFallback = [];
+            for (let rollNo = 1; rollNo <= baseCapacity; rollNo++) {
+                presentStudentsFallback.push(rollNo);
+            }
+            let temporarySeed = activeClassName.charCodeAt(0) || 1;
+            presentStudentsFallback.sort(() => (temporarySeed % 2 === 0 ? 0.5 - Math.random() : Math.random() - 0.5));
+            
+            renderClassroomGrid(baseCapacity, presentStudentsFallback);
         });
     }
-});
+}
+
+// Automatically execution initialization check when the script loads inside DOM
+document.addEventListener("DOMContentLoaded", checkLiveSeating);

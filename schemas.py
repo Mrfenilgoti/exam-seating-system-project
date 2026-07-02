@@ -34,3 +34,6 @@ class ClassCapacityResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class shuffled_number_of_list(BaseModel):
+    Shuffled_array: List[int]
